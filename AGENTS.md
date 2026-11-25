@@ -139,7 +139,9 @@ Settings are `ALLAY_*` environment variables (`agent/config.py`): `ALLAY_MODEL`,
 
 ## Open items
 
-- Wiki: built and tested (161 pytest); full graph-arm eval 44/44. Needs trying in the game (`start-agent`, then `/allay why shouldn't I dig straight down?`). Restart `start-agent` to load the wiki-aware agent.
+- **GPU run (2026-11-25, RTX A4000 8 GB laptop, one run, default model, both arms)**: graph 42/44 (the 36 game-data questions all pass; misses `wiki-portal-obsidian` and `wiki-none-wolf`, both wiki routing), model alone 13/44;
+  median 1.6 s per answer (was 12 s on CPU), wiki answers 2 to 5 s (was 30 to 55 s), so the wiki latency worry below no longer applies on a GPU machine. Saved in `data/evals/20261125-155159.json`. Not repeated, `qwen3:8b` not run on GPU, tokens/s not measured. README has the table.
+- Wiki: built and tested (161 pytest); full graph-arm eval 44/44 on the CPU laptop. Needs trying in the game (`start-agent`, then `/allay why shouldn't I dig straight down?`). Restart `start-agent` to load the wiki-aware agent.
   Wiki answers take 30 to 55 s warm (three passages, plus about 2 s to embed the question): decide whether that is acceptable for the demo or whether to return fewer or shorter passages (budget `WIKI_BUDGET` in agent/wiki.py; 2,200 characters = two passages was faster but cut the defining passage for "what is saturation").
 - Known wiki gaps: the loop's own lookup is conservative ("how do I stay safe in caves" scores no confident passages); the model can still call `search_wiki` itself. The held-out set for wiki questions does not exist yet.
 - **Unused models** (done 2026-11-25): `qwen3:8b` is no longer in `scripts/models.txt`; it is optional (`ollama pull qwen3:8b`, `ALLAY_MODEL=qwen3:8b`). The owner may delete it with `ollama rm` (ask first).

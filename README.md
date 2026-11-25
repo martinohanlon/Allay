@@ -182,10 +182,13 @@ and basic tool-choice reliability, not answer quality. Details and method: [spik
 agent cannot do, things that do not exist) of the same model twice: once as the agent with the graph, once alone with no tools. The right
 answers are computed from the graph and scored deterministically, so the only cost is time. Default model, one run each:
 
-| | Right | Median time per answer |
-|---|---|---|
-| Model alone | 8 / 36 | 2 s |
-| Model + graph | 36 / 36 | 10 s |
+| | Right | Median time per answer, CPU | Median time per answer, GPU |
+|---|---|---|---|
+| Model alone | 8 / 36 | 2 s | 0.5 s |
+| Model + graph | 36 / 36 | 10 s | 1.6 s |
+
+CPU: Intel Core Ultra 7, 32 GB. GPU: NVIDIA RTX A4000 laptop (8 GB), same model, run once. On the GPU the game-data questions
+scored the same (36 / 36 with the graph).
 
 The model alone gets nothing right on recipes beyond one, on ore heights, on drops, or on routes (it does well only on "refuse" and "does not
 exist" questions); with the graph it gets recipes, ore heights, drops, tools and routes right. That gap is the point of the project.
@@ -203,6 +206,8 @@ The number comes with caveats:
   against these same six, and the run before the last fix was 43/44 and an earlier one 42/44, so expect misses on new wiki questions.
   The model-alone arm was not re-run on the 8 new questions.
 - About 10 s per answer on this CPU, with a cold first answer of about 20 s while the model loads.
+- **On a GPU** the full 44-question run scored 42 / 44 (median 1.6 s; wiki answers 2 to 5 s instead of 30 to 55 s). The two misses were wiki-routing
+  questions (`wiki-portal-obsidian`, `wiki-none-wolf`); with one run each, treat 42 vs 44 as noise until repeated (`--repeats`).
 
 ## The graph
 
