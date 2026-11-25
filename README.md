@@ -35,7 +35,7 @@ Everything else is fetched for you: the models, the game data, the plugin.
 **A new server** (Allay sets up Paper for you):
 
 ```powershell
-git clone https://github.com/martinohanlon/allay.git; cd allay
+git clone https://github.com/martinohanlon/Allay.git; cd Allay
 copy .env.example .env             # optional: choose models, ports, folders (every line has a default)
 scripts\install.ps1                # models, game data, graph, wiki, plugin; asks before installing Ollama or Java
 scripts\start.ps1 -AcceptEula      # the agent and the server together; read https://aka.ms/MinecraftEULA first
@@ -72,7 +72,7 @@ What `install` does, in order (each step is skipped if already done, so it is sa
    `agent-start` block added.
 
 Where the plugin jar comes from, in order: `--plugin-jar PATH`; a jar already in `dist/` or `plugin/target/`; the latest GitHub release
-(`martinohanlon/allay`, checked against its `.sha256` file); built from source if a JDK 25 and Maven are present. Each release carries the
+(`martinohanlon/Allay`, checked against its `.sha256` file); built from source if a JDK 25 and Maven are present. Each release carries the
 plugin jar and its checksum, so a normal install needs no JDK or Maven. **No release is published yet**: until the first one is, the jar
 comes from your own build (`scriptsuild-plugin`) or `--plugin-jar`.
 
@@ -97,7 +97,7 @@ Needs Python 3.10+, Java 25+ (for Paper), and [Ollama](https://ollama.com/downlo
 Developed on Windows 11; the bash scripts are for Linux and macOS (see [Platforms](#platforms)).
 
 ```powershell
-git clone https://github.com/martinohanlon/allay.git; cd allay
+git clone https://github.com/martinohanlon/Allay.git; cd Allay
 copy .env.example .env    # optional: choose models, data folder, secret, port (every line has a default)
 scripts\setup.ps1          # Python environment, dependencies, and pull the local models (several GB)
 scripts\install-java.ps1   # only if you do not have Java 25+ (open a new terminal afterwards)

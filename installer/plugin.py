@@ -15,7 +15,7 @@ import httpx
 
 from .serverinfo import InstallError
 
-REPO = os.environ.get("ALLAY_RELEASE_REPO", "martinohanlon/allay")     # where released plugin jars are published (GitHub Releases)
+REPO = os.environ.get("ALLAY_RELEASE_REPO", "martinohanlon/Allay")     # where released plugin jars are published (GitHub Releases)
 USER_AGENT = "allay-installer (downloads the plugin jar of a release)"
 PLUGIN_API_VERSION = (26, 2)          # plugin.yml api-version: a server older than this refuses to load the plugin
 
