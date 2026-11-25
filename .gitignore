@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+.env
+# the Paper server and its jar (downloaded by script, never committed)
+server/
+# built graph stores: rebuilt from the jar in about a second (revisit when the wiki embeddings make a build slow)
+*.rl
+data/
+
+# shared secret between the plugin and the agent service (scripts/start-agent creates it)
+.agent-secret
+
+plugin/target/
+# a plugin jar downloaded by scripts/install
+dist/
+
+# a local VS Code workspace (it points at a sibling folder on one machine)
+*.code-workspace

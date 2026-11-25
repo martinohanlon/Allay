@@ -1,0 +1,19 @@
+# Allay plugin settings.
+# scripts/build-plugin creates this file on the server with the secret from .agent-secret.
+
+# Base URL of the agent service (scripts/start-agent). Plain HTTP, this machine only.
+agent-url: "http://127.0.0.1:8765"
+
+# Must match ALLAY_SECRET (the file .agent-secret in the project). Never commit a real secret.
+shared-secret: ""
+
+# How long to wait for the agent. A local model on a CPU needs 10 to 40 seconds; allow more for the first question after start-up.
+timeout-seconds: 120
+
+# Start the agent together with the server, so there is nothing else to run. scripts/install turns this on and fills in the command and
+# folder for this machine. If an agent already answers, it is used and left alone; one started here stops when the server stops.
+# Its output goes to plugins/Allay/agent.log. Leave it off to run scripts/start-agent yourself (or to run the agent on another machine).
+agent-start:
+  enabled: false
+  command: []          # for example ["C:\allay\.venv\Scripts\python.exe", "-m", "agent.service"]
+  working-dir: ""      # the Allay folder: the agent reads its .env and data/ from there

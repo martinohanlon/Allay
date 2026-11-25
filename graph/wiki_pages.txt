@@ -1,0 +1,15 @@
+# The Minecraft Wiki pages Allay can search. A person decides what is here; edit this list and run scripts/build-wiki again.
+# One title per line (blank lines and # comments are ignored). The text is fetched on your machine at build time and never committed.
+# Chosen for the questions a player asks that the game data cannot answer: how to start, where to dig and why, food, shelter,
+# the Nether, trading. Recipes, drops, spawns and ore heights come from the game data instead (the wiki is community-written).
+
+Tutorial:Beginner's guide
+Tutorial:Tips and tricks
+Tutorial:Mining
+Tutorial:Mining/Diamonds
+Tutorial:Smelting
+Tutorial:Shelters
+Tutorial:Hunger management
+Tutorial:Gathering food
+Tutorial:Nether portals
+Tutorial:Trading

@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["graph", "agent", "installer"]
+
+[project]
+name = "allay"
+version = "0.0.1"
+description = "A local Minecraft helper: Relate (embedded graph), a local LLM and a local embedding model."
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "relate-db==1.2.0",
+    "httpx>=0.28",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+viz = ["neo4j-viz", "ipython"]   # scripts/view_graph.py
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

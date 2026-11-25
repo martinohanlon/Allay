@@ -1,0 +1,16 @@
+{
+  "name": "Steve",
+  "dimension": "minecraft:overworld",
+  "biome": "minecraft:plains",
+  "x": 112.4, "y": 68, "z": -203.9,
+  "health": 20, "food": 18,
+  "holding": "minecraft:stone_pickaxe",
+  "inventory": [
+    {"id": "minecraft:stone_pickaxe", "count": 1},
+    {"id": "minecraft:cobblestone", "count": 34},
+    {"id": "minecraft:oak_planks", "count": 12},
+    {"id": "minecraft:stick", "count": 4},
+    {"id": "minecraft:raw_iron", "count": 2},
+    {"id": "minecraft:coal", "count": 5}
+  ]
+}

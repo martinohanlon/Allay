@@ -1,0 +1,17 @@
+name: Allay
+version: '${project.version}'
+main: com.allay.plugin.AllayPlugin
+api-version: '26.2'
+description: Allay, a helper that answers your questions from the game's own data, knowing what you are holding.
+
+commands:
+  allay:
+    description: Ask Allay a question
+    usage: /allay <question>
+    aliases: [agent]
+    permission: allay.ask
+
+permissions:
+  allay.ask:
+    description: Allows asking Allay questions
+    default: true

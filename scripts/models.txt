@@ -1,0 +1,9 @@
+# Local models pulled by scripts/setup (one per line; '#' starts a comment).
+# Measured on an Intel Core Ultra 7 355, 32 GB, CPU only: see spike/README.md.
+
+# chat, default: fastest, 18/18 tool choices, about 10 s from question to answer
+qwen3:4b-instruct-2507-q4_K_M
+# Not pulled by default: qwen3:8b is the slower, stronger option (about 1.5x slower, 5.2 GB). `ollama pull qwen3:8b`, then set
+# ALLAY_MODEL=qwen3:8b in .env. (The installer pulls only the model it will use, from ALLAY_MODEL, plus the embedding model.)
+# embeddings (768 dimensions)
+nomic-embed-text
