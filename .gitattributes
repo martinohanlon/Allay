@@ -1,0 +1,5 @@
+# Let git normalise line endings: text files are LF in the repository, converted to the platform on checkout.
+* text=auto
+
+# Shell scripts must stay LF or bash fails on Windows checkouts.
+*.sh text eol=lf
