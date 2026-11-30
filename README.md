@@ -5,6 +5,8 @@ iron pickaxe?` and it looks at what you are holding, works out the recipe route 
 
 <p align="center"><img src="docs/screenshots/minecraft-get-started-response.png" width="800" alt="In Minecraft chat, /allay how do I get started? is answered in a few lines from the wiki's Beginner's guide, which the reply names"></p>
 
+**Demo video: https://youtu.be/sV5UaZ04HIU**
+
 Allay runs **entirely on one machine**: the graph database is embedded in the agent
 ([Relate by Neo4j](https://relatedb.ai)), the language model and the embedding model are local
 ([Ollama](https://ollama.com)). No cloud, no API keys. It is meant to sit on the same machine as a Minecraft server.
@@ -19,17 +21,21 @@ Built for the [Relate by Neo4j hackathon](https://neo4j.com/blog/graph-database/
 > with and without the graph. Everything has been tried in a real Minecraft client, including wiki answers, `/allay-explain` and the plugin
 > starting the agent. [docs/design.md](docs/design.md) describes how it is built.
 
-## What it does
+## TL;DR
 
-- Answer players' questions in Minecraft chat (`/allay <question>`) from a graph of the game's own data: recipes, mining and
-  drops, spawns, biomes, ore heights.
-- Know what the player is holding and where they are: the plugin sends a snapshot of the asking player with every question, it is
-  written to the graph, and "what am I missing for an iron pickaxe?" subtracts their inventory from the recipe route.
-- Answer how-to and tips questions ("why shouldn't I dig straight down?") from ten Minecraft Wiki tutorials, found by vector and
-  keyword search together, and say which wiki page the answer came from.
-- Show where an answer came from: `/allay-explain` opens a book with your last five questions, the answers and the sources behind each
-  (the recipe or route, the wiki page, your own inventory), with the graph path each one walked.
-- Run offline: Relate in-process, a small local chat model, a local embedding model.
+- **Ask in Minecraft chat, get an answer from the game's own data.** `/allay <question>` is answered from a graph built from the server's own
+  jar: recipes, mining and drops, spawns, biomes, ore heights.
+- **It knows what you are holding.** The plugin sends a snapshot of the asking player with every question, it is written to the graph, and
+  "what am I missing for an iron pickaxe?" subtracts your inventory from the recipe route.
+- **The graph is stored in [Relate](https://relatedb.ai).** One embedded file (`data/world.rl`) holds the game data, the live player state and
+  ten Minecraft Wiki tutorials (vector and keyword search together), so how-to questions ("why shouldn't I dig straight down?") are answered
+  too, with the wiki page named.
+- **Model + graph is far better than the model alone.** The same small local 4B model got 8 of 36 questions right on its own and 36 of 36 with
+  the graph (see the results table below for the caveats).
+- **Show your working.** `/allay-explain` opens a book with your last five questions, the answers and the sources behind each (the recipe or
+  route, the wiki page, your own inventory), with the graph path each one walked.
+- **Everything runs offline on one machine.** Relate in-process, a small local chat model and a local embedding model through Ollama.
+  No cloud, no API keys.
 
 ## Install
 
