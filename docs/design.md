@@ -138,7 +138,7 @@ A small eval set (about 30 questions) with **gold answers computed by Cypher**, 
 
 ## 8. Plugin
 
-Reuse the approach of MineCorp's Paper plugin: Java, Maven, `paper-api`, `/allay <question>` (alias `/agent`) posts to the service asynchronously with a shared secret and prints the reply. Additions:
+Reuse the approach of MineCorp's Paper plugin: Java, Maven, `paper-api`, `/allay <question>` posts to the service asynchronously with a shared secret and prints the reply. Additions:
 - **A snapshot with every question** (phase 2, decision 2026-11-25): when the command runs the plugin is already on the server's main thread, so it reads the player's inventory (main, armor and off hand, stacks merged by item id), held item, dimension, biome, position, health and food and sends them in `POST /ask`. No events, no debouncing, no callback to the plugin.
 - A "thinking" message and a timeout message, because answers can be slow.
 - Event forwarding (`/event`) is deferred: it would add history ("what did I mine today?") but nothing the headline query needs.
@@ -184,7 +184,7 @@ Cut line if time runs short: drop `recall`, memory writes, then the wiki. Keep: 
 Agreed (owner, 2026-11-24)
 - Hardware: assume a laptop like the owner's (32 GB, no discrete GPU).
 - Scope: live state is the differentiator; **start by porting the existing MineCorp build to Relate and local models, then iterate** (phases 1 then 2).
-- New repo, developed on Windows. **Named Allay on 2026-11-25** (first called what-to-mine; after the Minecraft mob that fetches items for the player): the command is `/allay`, with `/agent` kept as an alias; the plugin is `Allay`, permission `allay.ask`. The `ALLAY_*` environment variables (from the working title) and the Python package names (`agent`, `graph`) are unchanged.
+- New repo, developed on Windows. **Named Allay on 2026-11-25** (first called what-to-mine; after the Minecraft mob that fetches items for the player): the command is `/allay` (the old `/agent` alias was dropped on 2026-11-25); the plugin is `Allay`, permission `allay.ask`. The `ALLAY_*` environment variables (from the working title) and the Python package names (`agent`, `graph`) are unchanged.
 - **Licence: MIT.** The README links directly to [MineCorp](https://github.com/martinohanlon/minecorp) and says this project incorporates its ideas (tool design, result budgets, benchmark method, plugin approach).
 - **Server: same as MineCorp**, Paper 26.2 (`scripts/paper-version.txt` there), Java 25. Copy the pin and the download-and-verify script approach.
 - **Ship a prebuilt `.rl` graph file if possible**, depending on its size and on build time. Rule: build the graph in the spike's loader, measure both; if the file is under about 25 MB and the build takes more than a couple of minutes, ship it (GitHub warns at 50 MB per file; use a release asset above that). The build script stays the source of truth and the file is a convenience. The wiki embeddings depend on the embedding model, so the shipped file is built with the default model and the README says so. Live state and memory are never shipped.

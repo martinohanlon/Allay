@@ -47,13 +47,17 @@ class PluginDescriptorTest {
     }
 
     @Test
-    void onlyTheAllayCommandIsDeclaredWithItsPermissionGrantedToEveryone() throws Exception {
+    void theAskAndExplainCommandsAreDeclaredWithTheirPermissionsGrantedToEveryone() throws Exception {
         YamlConfiguration yml = load("plugin.yml");
-        assertEquals(Set.of("allay"), yml.getConfigurationSection("commands").getKeys(false));
+        assertEquals(Set.of("allay", "allay-explain"), yml.getConfigurationSection("commands").getKeys(false));
+        assertEquals("allay.explain", yml.getString("commands.allay-explain.permission"));
+        assertEquals("/allay-explain", yml.getString("commands.allay-explain.usage"));
+        assertTrue(yml.getStringList("commands.allay-explain.aliases").isEmpty(), "no aliases: the old /agent-explain name is gone");
+        assertEquals("true", String.valueOf(yml.get("permissions.allay.explain.default")));
         assertEquals("allay.ask", yml.getString("commands.allay.permission"));
         assertEquals("/allay <question>", yml.getString("commands.allay.usage"));
         assertEquals("true", String.valueOf(yml.get("permissions.allay.ask.default")));
-        assertEquals(java.util.List.of("agent"), yml.getStringList("commands.allay.aliases"), "/agent keeps working as an alias");
+        assertTrue(yml.getStringList("commands.allay.aliases").isEmpty(), "no aliases: the old /agent name is gone");
     }
 
     @Test

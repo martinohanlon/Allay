@@ -11,11 +11,11 @@ Built for the [Relate by Neo4j hackathon](https://neo4j.com/blog/graph-database/
 (theme "Context, Connected"). This project incorporates the ideas of [MineCorp](https://github.com/martinohanlon/minecorp)
 (graph model, read-only purpose-built tools, result budgets, benchmark method), and ports its jar parsers from Neo4j to Relate.
 
-> **Status: work in progress.** Working: the graph builder, the agent (five tools and a tool-calling loop on a local model),
-> the live-state graph, the HTTP service and the Paper plugin, a terminal chat, and an eval set that compares models with and
-> without the graph, and wiki search (ten Minecraft Wiki tutorials, embedded locally). The plugin has been tried in a real
-> Minecraft client (`/allay` works, with what you hold). Wiki search has been tried in the terminal, not yet in the game
-> ([docs/design.md](docs/design.md) has the plan).
+> **Status.** Working end to end: the graph builder, the agent (six read-only tools and a tool-calling loop on a local model), the
+> live-state graph, the HTTP service, the Paper plugin (which can start the agent itself), a one-command installer for a new or an
+> existing server, wiki search over ten Minecraft Wiki tutorials, `/allay-explain`, a terminal chat, and an eval set that compares models
+> with and without the graph. Everything has been tried in a real Minecraft client, including wiki answers, `/allay-explain` and the plugin
+> starting the agent ([docs/design.md](docs/design.md) has the plan).
 
 ## What it will do
 
@@ -25,6 +25,8 @@ Built for the [Relate by Neo4j hackathon](https://neo4j.com/blog/graph-database/
   written to the graph, and "what am I missing for an iron pickaxe?" subtracts their inventory from the recipe route.
 - Answer how-to and tips questions ("why shouldn't I dig straight down?") from ten Minecraft Wiki tutorials, found by vector and
   keyword search together, and say which wiki page the answer came from.
+- Show where an answer came from: `/allay-explain` opens a book with your last five questions, the answers and the sources behind each
+  (the recipe or route, the wiki page, your own inventory), with the graph path each one walked.
 - Run offline: Relate in-process, a small local chat model, a local embedding model.
 
 ## Install
@@ -86,10 +88,6 @@ your `.env` and `data/` there), gives it the shared secret from the plugin's con
 logs "The agent is ready" once it answers (loading the model can take a minute). When the server stops, it stops the agent it started.
 If it cannot start it, the server log says why and `/allay` answers "not available" until you start the agent by hand. The agent's port
 comes from `.env` (`ALLAY_PORT`) and the plugin's `agent-url` must match it; the installer writes both from the same setting.
-
-**What was tried.** The install flow was exercised against the Paper 26.2 server in this repository, and the game-data step against a
-vanilla bundler jar (same graph: 1,585 recipes). It has *not* been run on a machine without Ollama or Java, from a downloaded release,
-against Purpur or Spigot, or on Linux or macOS.
 
 ## Quick start (development)
 
@@ -202,12 +200,38 @@ The number comes with caveats:
 - **One run, temperature 0, one model.** No confidence interval; the 8B model is not compared yet.
 - **Wiki and guard questions (added later).** With the wiki loaded the set is 44 questions: the 36 above, 2 recipe-count questions that
   look like advice but are game data (they must not go to the wiki) and 6 wiki questions. The latest full run of the agent on it was
-  **44 / 44** (median 12 s; a wiki answer takes 30 to 55 s). Read that with care: the wiki questions and the routing rules were developed
+  **44 / 44** (CPU laptop: median 12 s; a wiki answer takes 30 to 55 s). Read that with care: the wiki questions and the routing rules were developed
   against these same six, and the run before the last fix was 43/44 and an earlier one 42/44, so expect misses on new wiki questions.
   The model-alone arm was not re-run on the 8 new questions.
 - About 10 s per answer on this CPU, with a cold first answer of about 20 s while the model loads.
 - **On a GPU** the full 44-question run scored 42 / 44 (median 1.6 s; wiki answers 2 to 5 s instead of 30 to 55 s). The two misses were wiki-routing
   questions (`wiki-portal-obsidian`, `wiki-none-wolf`); with one run each, treat 42 vs 44 as noise until repeated (`--repeats`).
+
+## How it uses Relate
+
+**Mode: a single file, opened in-process.** The whole store is one file, `data/world.rl` (about 4 MB of game data, about 33 MB with the wiki
+passages). The agent opens it with `relate.connect(path)`: there is no database server, and nothing else to install or keep running.
+The store is not committed (`.gitignore` excludes it and the wiki text is not for redistribution): `scripts/install` builds it from your
+server's own jar in about a second and the wiki from its cache.
+
+**Why a single file.** It sits beside the Minecraft server, is trivial to copy, back up or delete, and is rebuilt from the server's jar in a
+second, so it is disposable. Opening it in-process is what lets a helper start with the game and work with no network.
+
+**What is in the one store**: three graphs, joined by the nodes they share.
+
+| Graph | Built | What it is |
+|---|---|---|
+| Domain | `scripts/build-graph`, from the jar | items, recipes, stations, mine/kill/shear actions with drops, mobs, biomes, spawns, structures, ore placement (about 6,300 nodes) |
+| Live state | by the service, on each question | `(Player)-[:HOLDS {count}]->(Item)` and `(Player)-[:IN_BIOME]->(Biome)`, written from the snapshot the plugin sends, so an inventory is joined to the same `Item` nodes the recipes use |
+| Wiki | `scripts/build-wiki` | `(WikiPage)-[:HAS_SECTION]->(WikiSection)-[:HAS_CHUNK]->(WikiChunk)`, 703 passages with an embedding each |
+
+**Relate features used.** Cypher for every read and write; uniqueness constraints on node ids; a full-text index (`names`) for finding things
+by name with prefix and typo tolerance; a vector index (`wiki_chunk_embedding`, cosine, 768 dimensions) and a full-text BM25 index
+(`wiki_text`) on the wiki passages, queried with `SEARCH` and fused in Python (Relate's own hybrid `COMBINE` is a preview feature).
+
+**What to know.** Relate lets one process open a store file, so the agent opens it on a single worker thread and everything else, including
+`build-graph`, needs the agent stopped. Rebuilding replaces the file, which also clears the live state (the next question writes it
+again). Everything else in the store can be rebuilt from the jar and the cached wiki pages.
 
 ## The graph
 
@@ -330,7 +354,18 @@ The player is the one in the request. A private argument the model might send (`
 another player's uuid, so one player cannot read another's state (tests cover both). A graph rebuild wipes live state; the next
 question writes it again. What it cannot see: chests, nearby blocks and other players.
 
-`POST /ask` takes `{playerUuid, question, state}` and returns `{requestId, answer, status}`; the secret goes in `X-Agent-Secret`.
+`POST /ask` takes `{playerUuid, question, state}` and returns `{requestId, answer, status, sources}`; the secret goes in `X-Agent-Secret`.
+
+### Where an answer came from: `/allay-explain`
+
+`/allay-explain` (permission `allay.explain`, everyone by default) opens a written book with the player's last five
+questions, each answer, and its **sources**: a "game data" source for a recipe, route or place the tools looked up, a "wiki" source (a
+link to the page and section) for a tutorial passage, and a "your state" source when your own inventory was used. Under each source is
+the **graph path** the tool walked, for example `(Item {Iron Pickaxe})<-[CREATES]-(Recipe)-[REQUIRES]->(Item {Iron Ingot})`; a test runs
+every pattern as a query, so each one shown is a path that exists in the graph. Sources are built by code from what each tool returned,
+never by the model, so a source is something Allay really read. A wiki passage the search marked as weak is not listed, because the model
+may not have used it. The history is kept by the service in memory (five exchanges per player, lost when the agent restarts); the plugin only
+asks for the book (`POST /explain {playerUuid}`) and draws it. Ported from MineCorp's `/agent-explain`.
 
 ## Repository layout
 
@@ -340,7 +375,7 @@ AGENTS.md           working memory for AI agents and new contributors: status, d
 docs/design.md      the design: architecture, constraints, models, plan, decisions
 graph/              jar parsers (recipes, gathering, world), the Relate builder, and the wiki builder (`wiki.py`, `wiki_pages.txt`)
 agent/              the tools, the tool-calling loop, the live-state graph (`live.py`), the HTTP service (`service.py`), the Ollama client, the prompt, settings
-plugin/             the Paper plugin (Java, Maven): `/allay <question>` (`/agent` still works) plus the player snapshot; ported from MineCorp's
+plugin/             the Paper plugin (Java, Maven): `/allay <question>` and `/allay-explain` plus the player snapshot; ported from MineCorp's
 examples/           a player snapshot to try the live-state path without Minecraft
 evals/              the eval questions (golds computed from the graph) and the model comparison runner
 scripts/            everything you run (see Scripts)
@@ -354,7 +389,7 @@ server/, data/      generated, git-ignored: the Paper download, the built store,
 - [docs/design.md](docs/design.md): goals, the Relate constraints that shape the design, the architecture, the tool set, the
   plan up to the hackathon deadline (11 Dec 2026), and the decisions taken.
 - Done: feasibility spike (Relate, Ollama models), graph builder, the agent tools and the loop, terminal chat, eval set,
-  live-state graph, HTTP service, Paper plugin, scripts. Tests: 198 pytest and 48 JUnit (`run-tests`, `build-plugin`).
+  live-state graph, HTTP service, Paper plugin, scripts. Tests: 239 pytest and 63 JUnit (`run-tests`, `build-plugin`).
 - Not yet done: evals for the live-state questions (the eval harness cannot attach a player yet; those were checked by hand and in
   unit tests); wiki search in a real Minecraft client.
 

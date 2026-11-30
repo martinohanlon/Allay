@@ -12,7 +12,7 @@ description = "A local Minecraft helper: Relate (embedded graph), a local LLM an
 requires-python = ">=3.10"
 license = "MIT"
 dependencies = [
-    "relate-db==1.2.0",
+    "relate-db==1.4.0",
     "httpx>=0.28",
     "fastapi>=0.115",
     "uvicorn>=0.30",

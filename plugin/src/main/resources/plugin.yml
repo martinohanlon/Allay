@@ -8,10 +8,16 @@ commands:
   allay:
     description: Ask Allay a question
     usage: /allay <question>
-    aliases: [agent]
     permission: allay.ask
+  allay-explain:
+    description: Open a book showing where your recent answers came from
+    usage: /allay-explain
+    permission: allay.explain
 
 permissions:
   allay.ask:
     description: Allows asking Allay questions
+    default: true
+  allay.explain:
+    description: Allows opening the book of sources behind recent answers
     default: true

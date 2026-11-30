@@ -21,6 +21,7 @@ from .graph import Graph
 from .names import GameWords
 from .ollama import Ollama
 from .prompt import NUDGE, NUDGE_AFTER_FIND, NUDGE_WIKI, SYSTEM_PROMPT
+from .sources import merge_sources, sources_for
 from .tools import TOOLS, TOOLS_BY_NAME
 from .wiki import confident, wiki_loaded
 
@@ -43,6 +44,7 @@ class Step:
     result_chars: int
     error: str | None = None
     result: str | None = None         # the text the model was given (only when settings.trace_results; see ALLAY_TRACE_RESULTS)
+    sources: list = field(default_factory=list)   # what this call gives the explain book (sources.py), from the tool's own output
 
 
 @dataclass
@@ -54,6 +56,11 @@ class Result:
     steps: list[Step] = field(default_factory=list)
     usage: dict = field(default_factory=dict)
     error: str | None = None
+
+    @property
+    def sources(self) -> list[dict]:
+        """Where the answer's facts came from: every tool call's sources in order, each once (what /allay-explain shows)."""
+        return merge_sources(*(s.sources for s in self.steps))
 
 
 class Agent:
@@ -163,6 +170,7 @@ class Agent:
         started = time.monotonic()
         tool = TOOLS_BY_NAME.get(name)
         error = None
+        sources: list = []
         if isinstance(args, str):                       # some models send the arguments as a JSON string
             try:
                 args = json.loads(args or "{}")
@@ -173,6 +181,10 @@ class Agent:
             if tool is None:
                 raise ValueError(f"unknown tool {name}")
             output = fit(tool.fn(self.graph, {**args, "_player": player} if player else args), tool.budget)   # the trace keeps args without it
+            try:
+                sources = sources_for(name, args, output)          # from what the tool returned, private keys included, before the model's copy drops them
+            except Exception:  # noqa: BLE001 - the book is a nicety: it must never cost the player an answer
+                log.warning("could not work out the sources of %s", name, exc_info=True)
         except Exception as exc:
             log.warning("tool %s failed: %s", name, exc)
             error = f"{type(exc).__name__}: {exc}"
@@ -180,7 +192,7 @@ class Agent:
             output = {"error": message, "type": kind}
         text = json.dumps(without_private(output), separators=(",", ":"))
         return text, Step(turn=turn, tool=name, args=args, ms=int((time.monotonic() - started) * 1000), result_chars=len(text), error=error,
-                          result=text if self.settings.trace_results else None)
+                          result=text if self.settings.trace_results else None, sources=sources)
 
     @staticmethod
     def _tidy(text: str) -> str:

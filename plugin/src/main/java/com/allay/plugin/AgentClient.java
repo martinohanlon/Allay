@@ -11,7 +11,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
-/** Minimal HTTP client for the Allay agent service (POST /ask). Blocking: call off the main thread. */
+/** Minimal HTTP client for the Allay agent service (POST /ask, POST /explain, GET /health). Blocking: call off the main thread. */
 final class AgentClient {
 
     private static final Gson GSON = new Gson();
@@ -20,13 +20,16 @@ final class AgentClient {
             .connectTimeout(Duration.ofSeconds(5))
             .build();
     private final URI askUri;
+    private final URI explainUri;
     private final URI healthUri;
     private final String sharedSecret;
     private final Duration timeout;
 
     AgentClient(String baseUrl, String sharedSecret, Duration timeout) {
-        this.askUri = URI.create(baseUrl.replaceAll("/+$", "") + "/ask");
-        this.healthUri = URI.create(baseUrl.replaceAll("/+$", "") + "/health");
+        String base = baseUrl.replaceAll("/+$", "");
+        this.askUri = URI.create(base + "/ask");
+        this.explainUri = URI.create(base + "/explain");
+        this.healthUri = URI.create(base + "/health");
         this.sharedSecret = sharedSecret;
         this.timeout = timeout;
     }
@@ -56,7 +59,26 @@ final class AgentClient {
         if (state != null) {
             body.add("state", state);
         }
-        HttpRequest request = HttpRequest.newBuilder(askUri)
+        JsonObject json = post(askUri, body);
+        if (json == null || !json.has("answer") || !json.get("answer").isJsonPrimitive()) {
+            throw new IOException("Agent reply had no answer");
+        }
+        return json.get("answer").getAsString();
+    }
+
+    /**
+     * Asks for the book of this player's last answers and the sources behind them (POST /explain). The service keeps the history and
+     * lays out the pages; the book has no pages when the player has asked nothing yet. Same failures as {@link #ask}.
+     */
+    ExplainBook explain(String playerUuid) throws IOException, InterruptedException {
+        JsonObject body = new JsonObject();
+        body.addProperty("playerUuid", playerUuid);
+        return ExplainBook.parse(post(explainUri, body));
+    }
+
+    /** POSTs the JSON body with the shared secret and returns the reply as JSON (null for an empty body). */
+    private JsonObject post(URI uri, JsonObject body) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(uri)
                 .timeout(timeout)
                 .header("Content-Type", "application/json")
                 .header("X-Agent-Secret", sharedSecret)
@@ -67,15 +89,10 @@ final class AgentClient {
         if (response.statusCode() != 200) {
             throw new IOException("Agent returned HTTP " + response.statusCode());
         }
-        JsonObject json;
         try {
-            json = GSON.fromJson(response.body(), JsonObject.class);
+            return GSON.fromJson(response.body(), JsonObject.class);
         } catch (JsonParseException e) {
             throw new IOException("Agent reply was not valid JSON", e);
         }
-        if (json == null || !json.has("answer") || !json.get("answer").isJsonPrimitive()) {
-            throw new IOException("Agent reply had no answer");
-        }
-        return json.get("answer").getAsString();
     }
 }

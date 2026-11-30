@@ -152,6 +152,52 @@ class AgentClientTest {
         assertTrue(tookMillis < 1400, "should give up near the timeout, not wait for the reply (took " + tookMillis + " ms)");
     }
 
+    private static final String BOOK = "{\"title\":\"Allay notes\",\"author\":\"Allay\",\"pages\":["
+            + "{\"lines\":[{\"text\":\"Allay notes\"},{\"text\":\"1. How?\",\"goto\":2}]},"
+            + "{\"lines\":[{\"text\":\"- wiki: Tutorial:Mining\",\"url\":\"https://minecraft.wiki/w/Tutorial:Mining\"}]}]}";
+
+    @Test
+    void explainPostsThePlayerUuidToExplainWithTheSharedSecret() throws Exception {
+        reply = BOOK;
+        client(baseUrl(), Duration.ofSeconds(5)).explain(UUID1);
+        assertEquals("POST", method.get());
+        assertEquals("/explain", path.get());
+        assertEquals("secret-123", key.get());
+        assertTrue(contentType.get().startsWith("application/json"));
+        JsonObject sent = new Gson().fromJson(body.get(), JsonObject.class);
+        assertEquals(UUID1, sent.get("playerUuid").getAsString());
+        assertEquals(1, sent.size());
+    }
+
+    @Test
+    void explainReturnsTheBookAndAcceptsOneWithNoPages() throws Exception {
+        reply = BOOK;
+        ExplainBook book = client(baseUrl(), Duration.ofSeconds(5)).explain(UUID1);
+        assertEquals(2, book.pages().size());
+        assertEquals(2, book.pages().get(0).get(1).jumpTo());
+        assertEquals("https://minecraft.wiki/w/Tutorial:Mining", book.pages().get(1).get(0).url());
+        reply = "{\"title\":\"Allay notes\",\"author\":\"Allay\",\"pages\":[]}";
+        assertTrue(client(baseUrl(), Duration.ofSeconds(5)).explain(UUID1).isEmpty());
+    }
+
+    @Test
+    void explainFailsLikeAskDoes() {
+        status = 401;
+        assertThrows(IOException.class, () -> client(baseUrl(), Duration.ofSeconds(5)).explain(UUID1));
+        status = 200;
+        reply = "<html>oops</html>";
+        assertThrows(IOException.class, () -> client(baseUrl(), Duration.ofSeconds(5)).explain(UUID1));
+        reply = "{\"answer\":\"not a book\"}";
+        assertThrows(IOException.class, () -> client(baseUrl(), Duration.ofSeconds(5)).explain(UUID1));
+    }
+
+    @Test
+    void aTrailingSlashOnTheBaseUrlIsIgnoredForExplainToo() throws Exception {
+        reply = BOOK;
+        client(baseUrl() + "//", Duration.ofSeconds(5)).explain(UUID1);
+        assertEquals("/explain", path.get());
+    }
+
     @Test
     void anAgentThatIsNotRunningIsAnIoError() {
         int closedPort = server.getAddress().getPort();

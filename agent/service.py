@@ -18,8 +18,10 @@ from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from . import live
+from .book import build_book, empty_book
 from .config import Settings
 from .graph import Graph
+from .history import Exchange, History
 from .loop import Agent
 
 log = logging.getLogger("allay.service")
@@ -36,10 +38,16 @@ class Answer(BaseModel):
     requestId: str
     answer: str
     status: str = "ok"
+    sources: list[dict] = []            # where the facts came from (the plugin ignores it; /allay-explain shows it)
 
 
-def create_app(settings: Settings, graph: Graph, agent: Agent | None = None) -> FastAPI:
+class Explain(BaseModel):
+    playerUuid: str
+
+
+def create_app(settings: Settings, graph: Graph, agent: Agent | None = None, history: History | None = None) -> FastAPI:
     agent = agent or Agent(settings, graph)
+    history = history if history is not None else History()      # each player's last few exchanges, in memory
     app = FastAPI(title="Allay", docs_url=None, redoc_url=None)
     one_at_a_time = threading.Lock()     # one model on one CPU: two questions at once would both be slow
 
@@ -70,7 +78,15 @@ def create_app(settings: Settings, graph: Graph, agent: Agent | None = None) -> 
                 except Exception:        # a failed state write must not cost the player an answer
                     log.exception("request %s: could not save the player's state", request_id)
             result = agent.run(body.question, request_id, player=player)
-        return Answer(requestId=request_id, answer=result.answer, status=result.status)
+        if result.status == "ok":                                   # only a good answer is remembered: a failure has nothing to explain
+            history.add(player, Exchange(body.question, tuple(result.answer.splitlines()) or (result.answer,), tuple(result.sources)))
+        return Answer(requestId=request_id, answer=result.answer, status=result.status, sources=result.sources)
+
+    @app.post("/explain")
+    def explain(body: Explain, x_agent_secret: str | None = Header(default=None)) -> dict:
+        check(x_agent_secret)
+        # the book is about the player who asks, whatever else the body says; only the player's own exchanges are ever returned
+        return build_book(history.recent(body.playerUuid.strip().lower())) or empty_book()
 
     return app
 
