@@ -254,6 +254,19 @@ The parsers in `graph/` are ported from MineCorp, which documents the model in m
 - An ingredient can be a **class**: a furnace needs 8 of "Stone Crafting Materials", which includes Cobblestone.
 - 19 recipes create nothing: the armor trims and the repair recipe.
 
+The route to an iron pickaxe, drawn by `scripts\view-graph.ps1` (green items, violet recipes, light-blue mine actions, pink blocks). The pickaxe recipe
+asks for the class "Iron Tool Materials"; the graph says an iron ingot is in it, two recipes make an ingot from raw iron, and mining two kinds of
+ore gives raw iron. Click the picture for the scalable version.
+
+<p align="center"><a href="docs/screenshots/iron-pickaxe-graph.svg"><img src="docs/screenshots/iron-pickaxe-graph.png" width="800" alt="Graph of the iron pickaxe route: Iron Pickaxe is created by a recipe that requires the class Iron Tool Materials, which includes Iron Ingot; Iron Ingot is created by smelting and blasting recipes that require Raw Iron; Raw Iron is created by Mine Iron Ore and Mine Deepslate Iron Ore, which target the ore blocks"></a></p>
+
+```cypher
+MATCH p = (:Item {name:'Iron Pickaxe'})<-[:CREATES]-(:Recipe)-[:REQUIRES]->(:ItemClass {name:'Iron Tool Materials'})
+          -[:INCLUDES]->(:Item {name:'Iron Ingot'})<-[:CREATES]-(:Recipe)-[:REQUIRES]->(:Item {name:'Raw Iron'})
+          <-[:CREATES]-(:Mine)-[:TARGETS]->(:Block)
+RETURN p
+```
+
 ### The wiki (optional)
 
 `scripts\build-wiki` adds a second graph beside the game data, from ten Minecraft Wiki tutorials (the list is `graph/wiki_pages.txt`: the
