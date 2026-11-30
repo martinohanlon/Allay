@@ -3,6 +3,8 @@
 *Ask Allay.* A Minecraft helper named for the little blue mob that fetches things for you. Type `/allay what am I missing for an
 iron pickaxe?` and it looks at what you are holding, works out the recipe route from the game's own data, and tells you what is left.
 
+<p align="center"><img src="docs/screenshots/minecraft-get-started-response.png" width="800" alt="In Minecraft chat, /allay how do I get started? is answered in a few lines from the wiki's Beginner's guide, which the reply names"></p>
+
 Allay runs **entirely on one machine**: the graph database is embedded in the agent
 ([Relate by Neo4j](https://relatedb.ai)), the language model and the embedding model are local
 ([Ollama](https://ollama.com)). No cloud, no API keys. It is meant to sit on the same machine as a Minecraft server.
@@ -15,9 +17,9 @@ Built for the [Relate by Neo4j hackathon](https://neo4j.com/blog/graph-database/
 > live-state graph, the HTTP service, the Paper plugin (which can start the agent itself), a one-command installer for a new or an
 > existing server, wiki search over ten Minecraft Wiki tutorials, `/allay-explain`, a terminal chat, and an eval set that compares models
 > with and without the graph. Everything has been tried in a real Minecraft client, including wiki answers, `/allay-explain` and the plugin
-> starting the agent ([docs/design.md](docs/design.md) has the plan).
+> starting the agent. [docs/design.md](docs/design.md) describes how it is built.
 
-## What it will do
+## What it does
 
 - Answer players' questions in Minecraft chat (`/allay <question>`) from a graph of the game's own data: recipes, mining and
   drops, spawns, biomes, ore heights.
@@ -44,7 +46,7 @@ scripts\start.ps1 -AcceptEula      # the agent and the server together; read htt
 ```
 
 Join `localhost` and type `/allay where do I find diamonds?`. (`start` runs the agent and then the server; because the plugin also starts
-the agent ([below](#install)), `scripts\start-server.ps1` on its own works too.)
+the agent (see "How the plugin starts the agent" below), `scripts\start-server.ps1` on its own works too.)
 
 **A server you already have** (Paper 26.2 or newer; your world and settings are not touched):
 
@@ -76,7 +78,7 @@ What `install` does, in order (each step is skipped if already done, so it is sa
 Where the plugin jar comes from, in order: `--plugin-jar PATH`; a jar already in `dist/` or `plugin/target/`; the latest GitHub release
 (`martinohanlon/Allay`, checked against its `.sha256` file); built from source if a JDK 25 and Maven are present. Each release carries the
 plugin jar and its checksum, so a normal install needs no JDK or Maven. **No release is published yet**: until the first one is, the jar
-comes from your own build (`scriptsuild-plugin`) or `--plugin-jar`.
+comes from your own build (`scripts\build-plugin`) or `--plugin-jar`.
 
 Other options: `--no-wiki`, `--skip-models`, `--yes` (answer yes to everything, including installing Ollama and Java), `--no-autostart`
 (you run `scripts\start-agent` yourself), `--agent-url URL` (the agent on another machine: the traffic is plain HTTP, so keep it on a
@@ -180,6 +182,8 @@ and basic tool-choice reliability, not answer quality. Details and method: [spik
 agent cannot do, things that do not exist) of the same model twice: once as the agent with the graph, once alone with no tools. The right
 answers are computed from the graph and scored deterministically, so the only cost is time. Default model, one run each:
 
+<p align="center"><img src="docs/screenshots/eval-table.png" width="640" alt="Model alone: 8 of 36 right, median 0.5 s. Model plus graph: 36 of 36 right, median 1.6 s. Times on an RTX A4000 laptop GPU"></p>
+
 | | Right | Median time per answer, CPU | Median time per answer, GPU |
 |---|---|---|---|
 | Model alone | 8 / 36 | 2 s | 0.5 s |
@@ -196,8 +200,8 @@ The number comes with caveats:
   right, and a model alone can only match it by remembering the game from training.
 - **The agent was tuned on this set.** I fixed the failures the first runs showed (a layout the model misread, a bare "iron" that matched
   dozens of things, a model that skipped the tools), so the 36/36 is the result after tuning, not a fresh test. The first run, before any
-  fix, was 28/36 (30/36, then 35/36 after the first rounds). A held-out set would be the honest next step.
-- **One run, temperature 0, one model.** No confidence interval; the 8B model is not compared yet.
+  fix, was 28/36 (30/36, then 35/36 after the first rounds). There is no held-out set.
+- **One run, temperature 0, one model.** No confidence interval; the 8B model is not compared.
 - **Wiki and guard questions (added later).** With the wiki loaded the set is 44 questions: the 36 above, 2 recipe-count questions that
   look like advice but are game data (they must not go to the wiki) and 6 wiki questions. The latest full run of the agent on it was
   **44 / 44** (CPU laptop: median 12 s; a wiki answer takes 30 to 55 s). Read that with care: the wiki questions and the routing rules were developed
@@ -341,7 +345,7 @@ scripts all read that file; a variable set in your terminal wins over it, so `$e
 ### Live state
 
 The plugin sends the asking player's state **with each question**, not as a stream of events and not through a tool that calls back
-into Minecraft ([why](docs/design.md#12-decisions-and-open-questions)). The command runs on the server's main thread, so the plugin
+into Minecraft ([why](docs/design.md#the-graphs-in-the-one-relate-store)). The command runs on the server's main thread, so the plugin
 reads the inventory (main, armor, off hand), held item, dimension, biome, position, health and food there and posts them in
 `POST /ask`. The service writes them to the graph, replacing the player's last snapshot:
 
@@ -367,12 +371,19 @@ never by the model, so a source is something Allay really read. A wiki passage t
 may not have used it. The history is kept by the service in memory (five exchanges per player, lost when the agent restarts); the plugin only
 asks for the book (`POST /explain {playerUuid}`) and draws it. Ported from MineCorp's `/agent-explain`.
 
+<p align="center">
+<img src="docs/screenshots/minecraft-explain-1.png" width="48%" alt="The Allay notes book: contents page listing the last three questions">
+<img src="docs/screenshots/minecraft-explain-3.png" width="48%" alt="The sources page for a wiki answer: a link to the Beginner's guide and the graph path from WikiPage through WikiSection to WikiChunk">
+</p>
+
 ## Repository layout
 
 ```
 allay/
-AGENTS.md           working memory for AI agents and new contributors: status, decisions log, gotchas, open items
-docs/design.md      the design: architecture, constraints, models, plan, decisions
+AGENTS.md           working memory for AI agents and new contributors: how it works, status, gotchas, open items
+docs/design.md      the design: architecture, Relate constraints, tools, wiki search, models
+docs/               also the Devpost draft with the demo script, and screenshots
+installer/          the logic behind scripts/install (server detection, models, plugin jar and config)
 graph/              jar parsers (recipes, gathering, world), the Relate builder, and the wiki builder (`wiki.py`, `wiki_pages.txt`)
 agent/              the tools, the tool-calling loop, the live-state graph (`live.py`), the HTTP service (`service.py`), the Ollama client, the prompt, settings
 plugin/             the Paper plugin (Java, Maven): `/allay <question>` and `/allay-explain` plus the player snapshot; ported from MineCorp's
@@ -386,12 +397,11 @@ server/, data/      generated, git-ignored: the Paper download, the built store,
 
 ## Design and status
 
-- [docs/design.md](docs/design.md): goals, the Relate constraints that shape the design, the architecture, the tool set, the
-  plan up to the hackathon deadline (11 Dec 2026), and the decisions taken.
-- Done: feasibility spike (Relate, Ollama models), graph builder, the agent tools and the loop, terminal chat, eval set,
-  live-state graph, HTTP service, Paper plugin, scripts. Tests: 239 pytest and 63 JUnit (`run-tests`, `build-plugin`).
-- Not yet done: evals for the live-state questions (the eval harness cannot attach a player yet; those were checked by hand and in
-  unit tests); wiki search in a real Minecraft client.
+- [docs/design.md](docs/design.md): the Relate constraints that shape the design, the architecture, the tool set, wiki search and its measured
+  thresholds, the models.
+- Tests: 239 pytest and 63 JUnit (`run-tests`, `build-plugin`).
+- Not covered by the evals: the live-state questions (the eval harness cannot attach a player; those paths are checked by hand and in unit tests).
+- Not tried: a machine with no Ollama or Java, an install from a downloaded release (none is published yet), Purpur or Spigot, and Linux or macOS.
 
 ## Licence
 

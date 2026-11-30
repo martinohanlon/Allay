@@ -1,13 +1,14 @@
 # Spike
 
-Scratch checks for the design in [../docs/design.md](../docs/design.md), section 10 (phase 0).
+Feasibility checks for Allay, kept as the record of how Relate and the local models were checked. The design they support is in [../docs/design.md](../docs/design.md).
 
-- `relate_checks.py`: what Relate 1.2.x does on Windows (vector, full-text, file store, threads, transactions, Cypher, scale). All pass as of 2026-11-24.
-- `model_smoke.py`: speed and tool-calling reliability of local models through Ollama.
+- `relate_checks.py`: what Relate does on Windows (vector index and search, full-text, file store reopen, threads, transactions, Cypher features, scale). `scripts/check-relate` runs it.
+- `model_smoke.py`: speed and tool-calling reliability of local models through Ollama. `scripts/check-models` runs it.
+- `latency_probe.py`, `writer_probe.py`, `dialect_probe.py`, `inspect_graph.py`: smaller probes (model latency, writing to the store, Cypher dialect, looking at a store).
 
 Run with `.venv\Scripts\python.exe -I spike\<script>.py`.
 
-## Results so far (2026-11-24, Intel Core Ultra 7 355, 32 GB, CPU only, Ollama 0.40.18)
+## Results (2026-11-24, Intel Core Ultra 7 355, 32 GB, CPU only, Ollama 0.40.18)
 
 Relate: every check passes (see `relate_checks.py`). 20,000 chunks x 768 dimensions: insert 6.6 s, exact vector search about 47 ms.
 
@@ -23,18 +24,6 @@ Chat models, 6 questions x 3 runs, 5 tools (`model_smoke.py`, 4096 context, temp
 
 Finding: the default `qwen3:4b` tag is a **thinking-only** build. `think: false` is ignored and it spends 200 to 3,500 tokens reasoning (`latency_probe.py`); it is unusable here. Use the **instruct** build for 4B. The 8B honours `think: false`.
 
-Caveat: 6 easy questions only. The real comparison needs the eval set (design section 7). `gpt-oss:20b` is not tested yet.
+Caveat: 6 easy questions only. They show speed and basic tool choice, not answer quality; that is what the eval in `evals/` measures. `gpt-oss:20b` was not tested.
 
-## Clean-up checklist (reminder)
-
-When the model choice is made, **delete the models that lost**. They are large, and Ollama keeps them until removed.
-
-```powershell
-$o = "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe"
-& $o list            # what is installed, with sizes
-& $o rm <model>      # remove one
-```
-
-Pulled for the spike: `nomic-embed-text`, `qwen3:4b`, `qwen3:8b` (about 8 GB together). Candidates not yet pulled: `gpt-oss:20b` (about 14 GB), `qwen3-embedding:0.6b`. Models live under `%USERPROFILE%\.ollama\models`.
-
-Also remove when done, if wanted: the `.venv` (`spike` needs only `relate-db` and `httpx`), and Ollama itself (`winget uninstall Ollama.Ollama`).
+Ollama keeps every model it has pulled until it is removed (`ollama list`, `ollama rm <model>`); models live under `%USERPROFILE%\.ollama\models`.

@@ -108,8 +108,8 @@ Suggested images (to take):
 
 (The architecture diagram is in the story text, so it is not repeated here.)
 
-* Video demo link
-TODO: add the link (1 to 2 minutes; the script is in `docs/design.md`, section 11).
+* Video demo link 
+https://youtu.be/sV5UaZ04HIU
 
 ## Additional info
 
@@ -130,6 +130,28 @@ As a single file.
 ### Why did you choose this mode?
 
 A single file is easy to copy, back up and rebuild beside the Minecraft server, and Relate opens it in-process with no database server to run, which suits a helper that has to start with the game and work offline.
+
+---
+
+## Demo video script (about 90 seconds)
+
+Owner's working script, not a Devpost field (delete before submitting).
+
+1. Network off (visible). Ask "how do I get started?" Answer in chat, from the wiki's beginner tutorials, naming the page.
+2. Ask "how do I make a crafting table?" The recipe, from the game's own data in the graph.
+3. In the game, put 3 iron ingots in the inventory (`/give <you> iron_ingot 3`). Ask "what do I need for an iron pickaxe?" The agent says what you hold, what is missing.
+4. Run `/allay-explain`: the book shows the graph path behind each fact.
+5. With the server stopped, show the store being built and queried (`build-graph`, `data\world.rl`, `view-graph`). The query draws the whole iron pickaxe route, from the recipe down to the ore you mine:
+
+   ```cypher
+   MATCH p = (:Item {name:'Iron Pickaxe'})<-[:CREATES]-(:Recipe)-[:REQUIRES]->(:ItemClass {name:'Iron Tool Materials'})
+             -[:INCLUDES]->(:Item {name:'Iron Ingot'})<-[:CREATES]-(:Recipe)-[:REQUIRES]->(:Item {name:'Raw Iron'})
+             <-[:CREATES]-(:Mine)-[:TARGETS]->(:Block)
+   RETURN p
+   ```
+
+   Run it with `scripts\view-graph.ps1 "<the query on one line>"`. Say that "Iron Tool Materials" is a class: the recipe asks for the class, and the graph says an iron ingot is in it.
+6. Show the model table: a 4B local model with the graph against the same model without.
 
 ---
 
