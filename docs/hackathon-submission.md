@@ -154,12 +154,3 @@ Owner's working script, not a Devpost field (delete before submitting).
 6. Show the model table: a 4B local model with the graph against the same model without.
 
 ---
-
-## Notes for the owner (delete before submitting)
-
-1. **The store is not in the repo, on purpose.** You will show it in the demo: make sure the video shows `scripts\build-graph` (about a second), the file `data\world.rl`, and a query on it (`scripts\view-graph.ps1` draws one).
-2. **Done in the README:** a "How it uses Relate" section (single file, why, what is in it) and a refreshed status box.
-3. **Tried in the game:** everything, including wiki answers, `/allay-explain` and the plugin starting the agent. The README status box says so.
-4. **Check the claims against your own run**: the 8 / 36 versus 36 / 36 table and its caveats, the 1.6 s GPU figure, and 42 to 44 of 44 on the wiki set are from single runs, as the README says.
-5. **No release exists**, so the install builds the plugin from source (JDK 25 and Maven) or uses `--plugin-jar`. A GitHub release with the jar and a `.sha256` file would remove that step for judges.
-6. Video, screenshots and the Devpost field limits (the elevator pitch is 55 characters) still need doing.
